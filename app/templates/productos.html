@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}Inventario de Cerveza | Agencia de Cerveza{% endblock %}
+{% block header_title %}Inventario de Cerveza (Almacén){% endblock %}
+
+{% block content %}
+{% set rol = current_user.rol.nombre if current_user and current_user.rol else '' %}
+<div class="card">
+  <div class="card-header">
+    <div class="d-flex flex-wrap justify-content-between align-items-center">
+      <h3 class="card-title mb-2 mb-md-0">Stock actual e ingreso de facturas (CBN / Proveedores)</h3>
+      <div class="d-flex flex-wrap">
+        <input id="filtro-productos" class="form-control form-control-sm mr-2 mb-1" type="search" placeholder="Filtrar productos" aria-label="Filtrar productos">
+        {% if rol in ('admin', 'almacenero') %}
+        <button id="btn-ingreso" class="btn btn-success btn-sm mb-1" type="button">
+          <i class="fas fa-file-invoice"></i> Factura / Ingreso Proveedor
+        </button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="card-body table-responsive p-0">
+    <table id="tabla-productos" class="table table-hover text-nowrap mb-0">
+      <thead>
+        <tr>
+          <th>Código</th><th>Producto</th><th>Presentación</th>
+          <th>Precio Compra</th><th>Precio Venta</th>
+          <th>Cajas completas</th><th>Canastillas vacías</th>
+          <th>Botellas sueltas</th>
+          {% if rol in ('admin', 'almacenero') %}<th>Ingreso</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+      {% for producto in productos %}
+        <tr>
+          <td>{{ producto.codigo }}</td>
+          <td>
+            <strong>{{ producto.nombre }}</strong>
+            <br><small class="text-muted">{{ producto.marca }} · {{ producto.tipo_envase }} ({{ producto.contenido_ml }} ml)</small>
+          </td>
+          <td>{{ producto.presentacion }}</td>
+          <td><span class="text-muted">{{ "%.2f"|format(producto.precio_compra_caja) }} Bs</span></td>
+          <td>
+            <strong>{{ "%.2f"|format(producto.precio_caja) }} Bs</strong>
+            {% if producto.precio_mayorista_caja > 0 %}
+              <br><small class="text-success">May. (≥{{ producto.cantidad_mayorista }}): {{ "%.2f"|format(producto.precio_mayorista_caja) }} Bs</small>
+            {% endif %}
+          </td>
+          <td>
+            {% if producto.stock_cajas <= producto.stock_minimo %}
+              <span class="badge badge-danger stock-bajo">{{ producto.stock_cajas }} cajas (Bajo)</span>
+            {% else %}
+              <span class="badge badge-success">{{ producto.stock_cajas }} cajas</span>
+            {% endif %}
+            <small class="text-muted">(x{{ producto.unidades_por_caja }} bot.)</small>
+          </td>
+          <td><span class="badge badge-info">{{ producto.canastillas_vacias }} canastillas</span></td>
+          <td><span class="badge badge-secondary">{{ producto.botellas_sueltas }} sueltas</span></td>
+          {% if rol in ('admin', 'almacenero') %}
+          <td class="acciones-producto">
+            <button class="btn btn-success btn-xs" data-action="ingreso" data-id="{{ producto.id }}" type="button" title="Registrar factura / ingreso">
+              <i class="fas fa-file-invoice"></i> Ingresar
+            </button>
+          </td>
+          {% endif %}
+        </tr>
+      {% else %}
+        <tr><td colspan="8" class="text-center text-muted py-4">No hay productos registrados. Regístralos en el apartado “Registro de Productos”.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
