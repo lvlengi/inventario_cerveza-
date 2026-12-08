@@ -1,33 +1,101 @@
 {% extends "base.html" %}
 
-{% block title %}Envases Retornables | Agencia de Cerveza{% endblock %}
+{% block title %}Envases Retornables | Agencia GLA-IR{% endblock %}
 {% block header_title %}Control de Envases y Cajas Retornables{% endblock %}
 
 {% block content %}
+{% set rol = current_user.rol.nombre if current_user and current_user.rol else '' %}
 <div class="row">
-  <div class="col-lg-6 col-12">
+  <div class="col-lg-3 col-6">
     <div class="info-box">
-      <span class="info-box-icon bg-info"><i class="fas fa-warehouse"></i></span>
+      <span class="info-box-icon bg-info"><i class="fas fa-boxes-stacked"></i></span>
       <div class="info-box-content">
-        <span class="info-box-text">Envases vacíos en depósito</span>
-        <span class="info-box-number">{{ envases_bodega }} unidades</span>
+        <span class="info-box-text">Cajas vacías completas</span>
+        <span class="info-box-number">{{ total_cajas_vacias_completas }} cajas</span>
+        <small class="text-muted">Canastilla + botellas</small>
       </div>
     </div>
   </div>
-  <div class="col-lg-6 col-12">
+  <div class="col-lg-3 col-6">
+    <div class="info-box">
+      <span class="info-box-icon bg-primary"><i class="fas fa-th"></i></span>
+      <div class="info-box-content">
+        <span class="info-box-text">Canastillas solas</span>
+        <span class="info-box-number">{{ total_canastillas_solas }} unid.</span>
+        <small class="text-muted">Valor ref: 50 Bs c/u</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-3 col-6">
+    <div class="info-box">
+      <span class="info-box-icon bg-secondary"><i class="fas fa-wine-bottle"></i></span>
+      <div class="info-box-content">
+        <span class="info-box-text">Botellas sin canastilla</span>
+        <span class="info-box-number">{{ total_botellas_sueltas }} bot.</span>
+        <small class="text-muted">Valor ref: 3 Bs c/u</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-3 col-6">
     <div class="info-box">
       <span class="info-box-icon bg-warning"><i class="fas fa-hand-holding"></i></span>
       <div class="info-box-content">
         <span class="info-box-text">Envases prestados a clientes</span>
-        <span class="info-box-number">{{ envases_prestados }} unidades</span>
+        <span class="info-box-number">{{ envases_prestados }} bot.</span>
+        <small class="text-muted">Pendientes de devolución</small>
       </div>
     </div>
   </div>
 </div>
 
 <div class="card">
+  <div class="card-header">
+    <h3 class="card-title">Envases vacíos en bodega por producto</h3>
+  </div>
+  <div class="card-body table-responsive p-0">
+    <table class="table table-hover text-nowrap mb-0">
+      <thead>
+        <tr>
+          <th>Producto</th>
+          <th>Cajas vacías completas</th>
+          <th>Canastillas solas</th>
+          <th>Botellas sin canastilla</th>
+          {% if rol in ('admin', 'almacenero') %}<th>Acción</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+      {% for p in productos_envases %}
+        <tr>
+          <td><strong>{{ p.nombre }}</strong> <small class="text-muted">(x{{ p.unidades_por_caja }} bot.)</small></td>
+          <td><span class="badge badge-info">{{ p.canastillas_vacias }} cajas</span></td>
+          <td><span class="badge badge-primary">{{ p.canastillas_solas }} canastillas</span></td>
+          <td><span class="badge badge-secondary">{{ p.botellas_sueltas }} botellas</span></td>
+          {% if rol in ('admin', 'almacenero') %}
+          <td>
+            <button class="btn btn-outline-primary btn-xs"
+              data-envase-bodega="1"
+              data-id="{{ p.id }}"
+              data-nombre="{{ p.nombre }}"
+              data-completas="{{ p.canastillas_vacias }}"
+              data-canastillas="{{ p.canastillas_solas }}"
+              data-botellas="{{ p.botellas_sueltas }}"
+              type="button">
+              <i class="fas fa-pen"></i> Ajustar bodega
+            </button>
+          </td>
+          {% endif %}
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="text-center text-muted py-3">No hay productos registrados.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
   <div class="card-header d-flex justify-content-between align-items-center">
-    <h3 class="card-title">Detalle de préstamos por cliente</h3>
+    <h3 class="card-title">Detalle de préstamos por cliente (Canastilla: 50 Bs | Botella: 3 Bs)</h3>
     <button id="btn-devolucion-envases-page" class="btn btn-info btn-sm ml-auto" type="button">
       <i class="fas fa-recycle"></i> Registrar Devolución
     </button>
@@ -41,7 +109,7 @@
           <th>Prestados</th>
           <th>Devueltos</th>
           <th>Saldo Pendiente</th>
-          <th>Acción</th>
+          <th>Acciones</th>
         </tr>
       </thead>
       <tbody>
@@ -51,16 +119,36 @@
           <td>{{ item.producto }}</td>
           <td>{{ item.entregados }}</td>
           <td>{{ item.devueltos }}</td>
-          <td><span class="badge badge-warning">{{ item.pendientes }}</span></td>
           <td>
-            <button class="btn btn-info btn-xs"
+            {% set u = item.unidades_por_caja or 12 %}
+            {% set cajas_d = item.pendientes // u %}
+            {% set bot_d = item.pendientes % u %}
+            <span class="badge badge-info">{{ cajas_d }} cajas comp.</span>
+            {% if bot_d > 0 %}
+              <span class="badge badge-secondary">+ {{ bot_d }} bot.</span>
+            {% endif %}
+            <small class="text-muted">({{ item.pendientes }} env. total)</small>
+          </td>
+          <td>
+            <button class="btn btn-info btn-xs mr-1"
               data-devolucion-rapida="1"
               data-producto-id="{{ item.producto_id }}"
               data-cliente="{{ item.cliente }}"
               data-cliente-id="{{ item.cliente_id or '' }}"
               data-pendientes="{{ item.pendientes }}"
               type="button">
-              <i class="fas fa-rotate-left"></i> Registrar Devolución
+              <i class="fas fa-rotate-left"></i> Devolver
+            </button>
+            <button class="btn btn-success btn-xs"
+              data-cobrar-envase="1"
+              data-producto-id="{{ item.producto_id }}"
+              data-producto="{{ item.producto }}"
+              data-cliente="{{ item.cliente }}"
+              data-cliente-id="{{ item.cliente_id or '' }}"
+              data-unidades="{{ item.unidades_por_caja or 12 }}"
+              data-pendientes="{{ item.pendientes }}"
+              type="button">
+              <i class="fas fa-money-bill-wave"></i> Cobrar (50 Bs / 3 Bs)
             </button>
           </td>
         </tr>
@@ -73,11 +161,11 @@
 </div>
 
 <div class="card">
-  <div class="card-header"><h3 class="card-title">Historial reciente de devoluciones</h3></div>
+  <div class="card-header"><h3 class="card-title">Historial reciente de devoluciones y cobros</h3></div>
   <div class="card-body table-responsive p-0">
     <table class="table table-hover text-nowrap mb-0">
       <thead>
-        <tr><th>Fecha</th><th>Cliente</th><th>Producto</th><th>Cantidad recibida</th><th>Usuario</th><th>Observación</th></tr>
+        <tr><th>Fecha</th><th>Cliente</th><th>Producto</th><th>Cantidad</th><th>Usuario</th><th>Detalle / Observación</th></tr>
       </thead>
       <tbody>
       {% for d in devoluciones %}

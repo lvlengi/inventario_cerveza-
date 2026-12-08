@@ -11,6 +11,7 @@ def migrate_schema() -> None:
         "productos": {
             "unidades_por_caja": "INTEGER NOT NULL DEFAULT 0",
             "canastillas_vacias": "INTEGER NOT NULL DEFAULT 0",
+            "canastillas_solas": "INTEGER NOT NULL DEFAULT 0",
             "botellas_sueltas": "INTEGER NOT NULL DEFAULT 0",
             "tipo_envase": "VARCHAR(60) NOT NULL DEFAULT 'Retornable con Canastilla'",
             "contenido_ml": "INTEGER NOT NULL DEFAULT 620",
@@ -74,6 +75,7 @@ def seed_initial_data(db: Session | None = None) -> None:
     if db is None:
         db = SessionLocal()
     try:
+        is_fresh_db = db.query(models.Rol).count() == 0
         roles_data = [
             ("admin", "Administrador con acceso completo al sistema, usuarios y reportes"),
             ("almacenero", "Encargado de inventario, ingresos de stock y control de envases"),
@@ -122,7 +124,7 @@ def seed_initial_data(db: Session | None = None) -> None:
             ]:
                 db.add(models.Proveedor(nombre=nombre, nit=nit, telefono=tel, direccion=dir_))
 
-        if db.query(models.Cliente).count() == 0:
+        if is_fresh_db and db.query(models.Cliente).count() == 0:
             for codigo, nombre, ci_nit, tel, dir_, tipo, limite in [
                 ("CLI-001", "Tienda Don Pepe", "4567890", "71234567", "Calle Comercio #120", "Tienda", 2500.0),
                 ("CLI-002", "Licorería El Barril", "7894561", "76543210", "Av. 6 de Agosto #850", "Licorería", 5000.0),

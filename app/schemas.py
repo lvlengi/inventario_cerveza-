@@ -60,6 +60,7 @@ class ProductoBase(BaseModel):
     stock_minimo: int = Field(default=10, ge=0)
     envases_retornables: int = Field(default=0, ge=0)
     canastillas_vacias: int = Field(default=0, ge=0)
+    canastillas_solas: int = Field(default=0, ge=0)
     botellas_sueltas: int = Field(default=0, ge=0)
     unidades_por_caja: int = Field(default=12, ge=0)
     categoria_id: int | None = Field(default=None, gt=0)
@@ -151,13 +152,32 @@ class DevolucionCreate(BaseModel):
     producto_id: int = Field(gt=0)
     cliente_id: int | None = Field(default=None, gt=0)
     cliente: str | None = Field(default=None, max_length=120)
-    cantidad_envases: int = Field(gt=0)
+    cantidad_envases: int = Field(default=0, ge=0)
+    cajas_completas: int = Field(default=0, ge=0)
+    canastillas_solas: int = Field(default=0, ge=0)
+    botellas_sueltas: int = Field(default=0, ge=0)
     observacion: str | None = Field(default=None, max_length=500)
 
 
 class PagoDeudaCreate(BaseModel):
     cliente_id: int = Field(gt=0)
     monto_bs: float = Field(gt=0)
+    metodo_pago: Literal["Efectivo", "QR", "Transferencia"] = "Efectivo"
+    observacion: str | None = Field(default=None, max_length=500)
+
+
+class EnvaseBodegaUpdate(BaseModel):
+    cajas_vacias_completas: int = Field(ge=0)
+    canastillas_solas: int = Field(ge=0)
+    botellas_sueltas: int = Field(ge=0)
+
+
+class CobroEnvaseCreate(BaseModel):
+    producto_id: int = Field(gt=0)
+    cliente_id: int | None = Field(default=None, gt=0)
+    cliente: str | None = Field(default=None, max_length=120)
+    cantidad_canastillas: int = Field(default=0, ge=0)
+    cantidad_botellas: int = Field(default=0, ge=0)
     metodo_pago: Literal["Efectivo", "QR", "Transferencia"] = "Efectivo"
     observacion: str | None = Field(default=None, max_length=500)
 

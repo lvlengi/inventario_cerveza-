@@ -287,7 +287,22 @@ def apply_envase_return(
     cliente_obj: models.Cliente | None = None,
     cliente_nombre: str | None = None,
     usuario_id: int | None = None,
+    cajas_completas: int = 0,
+    canastillas_solas: int = 0,
+    botellas_sueltas: int = 0,
 ) -> dict:
+    unidades = producto.unidades_por_caja or 12
+    tiene_desglose = cajas_completas > 0 or canastillas_solas > 0 or botellas_sueltas > 0
+    total_botellas = (
+        (cajas_completas * unidades + botellas_sueltas) if tiene_desglose else cantidad_envases
+    )
+
+    if total_botellas <= 0 and canastillas_solas <= 0:
+        raise HTTPException(
+            status_code=422,
+            detail="Debes ingresar al menos 1 caja vacía completa, canastilla o botella devuelta.",
+        )
+
     query = db.query(models.Movimiento).filter(
         models.Movimiento.producto_id == producto.id,
         models.Movimiento.tipo == "SALIDA",
@@ -305,13 +320,13 @@ def apply_envase_return(
 
     ventas_pendientes = query.order_by(models.Movimiento.fecha.asc(), models.Movimiento.id.asc()).all()
     disponible = sum(v.envases_pendientes for v in ventas_pendientes)
-    if cantidad_envases > disponible:
+    if total_botellas > disponible:
         raise HTTPException(
             status_code=409,
             detail=f"El cliente tiene {disponible} envases pendientes de este producto.",
         )
 
-    por_asignar = cantidad_envases
+    por_asignar = total_botellas
     for venta in ventas_pendientes:
         asignados = min(venta.envases_pendientes, por_asignar)
         venta.envases_devuelto += asignados
@@ -320,15 +335,26 @@ def apply_envase_return(
         if por_asignar == 0:
             break
 
-    producto.envases_retornables += cantidad_envases
-    _sync_bodega_breakdown(producto)
+    producto.envases_retornables += total_botellas
+    if tiene_desglose:
+        producto.canastillas_vacias += cajas_completas
+        producto.canastillas_solas += canastillas_solas
+        producto.botellas_sueltas += botellas_sueltas
+    else:
+        _sync_bodega_breakdown(producto)
+
+    obs_final = observacion.strip() if observacion and observacion.strip() else ""
+    if tiene_desglose:
+        desglose_txt = f"{cajas_completas} cajas comp., {canastillas_solas} canastillas, {botellas_sueltas} botellas"
+        obs_final = f"{desglose_txt} — {obs_final}" if obs_final else desglose_txt
+
     devolucion = models.DevolucionEnvase(
         producto_id=producto.id,
         cliente_id=cliente_obj.id if cliente_obj else None,
         usuario_id=usuario_id,
         cliente=nombre_final,
-        cantidad_envases=cantidad_envases,
-        observacion=observacion.strip() if observacion and observacion.strip() else None,
+        cantidad_envases=total_botellas,
+        observacion=obs_final or None,
     )
     db.add(devolucion)
     try:
@@ -340,6 +366,6 @@ def apply_envase_return(
     return {
         "message": "Devolución registrada correctamente.",
         "cliente": nombre_final,
-        "cantidad_envases": cantidad_envases,
-        "pendientes_restantes": disponible - cantidad_envases,
+        "cantidad_envases": total_botellas,
+        "pendientes_restantes": disponible - total_botellas,
     }

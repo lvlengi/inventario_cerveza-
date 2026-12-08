@@ -108,16 +108,19 @@
         <label>Precio mayorista / caja (Bs, 0 = igual)
           <input id="swal-precio-may" class="swal2-input" type="number" min="0" step="0.01" value="${valueOrDefault(product.precio_mayorista_caja, 0)}" required>
         </label>
-        <label>Stock inicial (cajas completas)
+        <label>Stock con líquido (cajas completas)
           <input id="swal-stock" class="swal2-input" type="number" min="0" step="1" value="${valueOrDefault(product.stock_cajas, 0)}" required>
         </label>
-        <label>Stock mínimo
+        <label>Stock mínimo (alerta)
           <input id="swal-minimo" class="swal2-input" type="number" min="0" step="1" value="${valueOrDefault(product.stock_minimo, 10)}" required>
         </label>
-        <label>Canastillas vacías en bodega
+        <label>Cajas vacías completas
           <input id="swal-canastillas" class="swal2-input" type="number" min="0" step="1" value="${valueOrDefault(product.canastillas_vacias, 0)}" required>
         </label>
-        <label>Botellas sueltas en bodega
+        <label>Canastillas solas
+          <input id="swal-canastillas-solas" class="swal2-input" type="number" min="0" step="1" value="${valueOrDefault(product.canastillas_solas, 0)}" required>
+        </label>
+        <label class="full-width">Botellas sin canastilla
           <input id="swal-sueltas" class="swal2-input" type="number" min="0" step="1" value="${valueOrDefault(product.botellas_sueltas, 0)}" required>
         </label>
         <label class="full-width">Foto del producto (opcional)
@@ -129,10 +132,11 @@
 
   let pendingFotoBase64 = null;
 
-  function readProductForm(existingImageUrl = null) {
+  function readProductForm(existingProduct = null) {
     const catVal = document.getElementById("swal-categoria").value;
     const provVal = document.getElementById("swal-proveedor").value;
     const canastillas = Number(document.getElementById("swal-canastillas").value || 0);
+    const canastillasSolas = Number(document.getElementById("swal-canastillas-solas").value || 0);
     const sueltas = Number(document.getElementById("swal-sueltas").value || 0);
     const unidades = Number(document.getElementById("swal-unidades-caja").value || 0);
     return {
@@ -143,7 +147,7 @@
       presentacion: document.getElementById("swal-presentacion").value.trim(),
       contenido_ml: Number(document.getElementById("swal-ml").value || 0),
       usa_canastilla: document.getElementById("swal-usa-canastilla").value === "true",
-      imagen_url: existingImageUrl || null,
+      imagen_url: existingProduct?.imagen_url || null,
       imagen_base64: pendingFotoBase64,
       categoria_id: catVal ? Number(catVal) : null,
       proveedor_id: provVal ? Number(provVal) : null,
@@ -154,6 +158,7 @@
       stock_cajas: Number(document.getElementById("swal-stock").value),
       stock_minimo: Number(document.getElementById("swal-minimo").value),
       canastillas_vacias: canastillas,
+      canastillas_solas: canastillasSolas,
       botellas_sueltas: sueltas,
       envases_retornables: canastillas * unidades + sueltas,
       unidades_por_caja: unidades,
@@ -198,7 +203,7 @@
       confirmButtonText: product ? "Guardar cambios" : "Registrar producto",
       cancelButtonText: "Cancelar",
       preConfirm: () => {
-        const values = readProductForm(product?.imagen_url || null);
+        const values = readProductForm(product || null);
         if (!values.codigo || !values.nombre || !values.marca || !values.presentacion) {
           Swal.showValidationMessage("Completa código, nombre, marca y presentación.");
           return false;
@@ -225,17 +230,34 @@
         requestJson("/api/categorias"),
         requestJson("/api/proveedores"),
       ]);
-      const catList = categorias.map((c) => `<li>${escapeAttribute(c.nombre)}</li>`).join("");
-      const provList = proveedores.map((p) => `<li>${escapeAttribute(p.nombre)}</li>`).join("");
+      const catList = categorias
+        .map(
+          (c) =>
+            `<div class="d-flex justify-content-between align-items-center border-bottom py-1">
+              <span><strong>${escapeAttribute(c.nombre)}</strong>${c.descripcion ? ` <small class="text-muted">(${escapeAttribute(c.descripcion)})</small>` : ""}</span>
+              <button type="button" class="btn btn-danger btn-xs" data-del-cat="${c.id}" title="Eliminar categoría"><i class="fas fa-trash"></i></button>
+            </div>`
+        )
+        .join("");
+      const provList = proveedores
+        .map(
+          (p) =>
+            `<div class="d-flex justify-content-between align-items-center border-bottom py-1">
+              <span><strong>${escapeAttribute(p.nombre)}</strong>${p.telefono ? ` <small class="text-muted">(${escapeAttribute(p.telefono)})</small>` : ""}</span>
+              <button type="button" class="btn btn-danger btn-xs" data-del-prov="${p.id}" title="Eliminar proveedor"><i class="fas fa-trash"></i></button>
+            </div>`
+        )
+        .join("");
 
       const choice = await Swal.fire({
         title: "Categorías y Proveedores",
+        width: 640,
         html: `
           <div class="text-left">
-            <p><strong>Categorías actuales:</strong></p>
-            <ul>${catList || "<li>Ninguna</li>"}</ul>
-            <p><strong>Proveedores actuales:</strong></p>
-            <ul>${provList || "<li>Ninguno</li>"}</ul>
+            <p class="mb-1"><strong>Categorías actuales (${categorias.length}):</strong></p>
+            <div style="max-height:140px;overflow:auto;" class="mb-2">${catList || '<small class="text-muted">Ninguna</small>'}</div>
+            <p class="mb-1"><strong>Proveedores actuales (${proveedores.length}):</strong></p>
+            <div style="max-height:140px;overflow:auto;" class="mb-2">${provList || '<small class="text-muted">Ninguno</small>'}</div>
             <hr>
             <label>¿Qué deseas agregar?</label>
             <select id="cat-tipo" class="swal2-select">
@@ -245,6 +267,30 @@
             <input id="cat-nombre" class="swal2-input" placeholder="Nombre" required>
             <input id="cat-extra" class="swal2-input" placeholder="Descripción (cat.) o Teléfono (prov.)">
           </div>`,
+        didOpen: (popup) => {
+          popup.querySelectorAll("button[data-del-cat]").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              try {
+                await requestJson(`/api/categorias/${btn.dataset.delCat}`, { method: "DELETE" });
+                Swal.close();
+                openCatalogsModal();
+              } catch (err) {
+                showError(err);
+              }
+            });
+          });
+          popup.querySelectorAll("button[data-del-prov]").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              try {
+                await requestJson(`/api/proveedores/${btn.dataset.delProv}`, { method: "DELETE" });
+                Swal.close();
+                openCatalogsModal();
+              } catch (err) {
+                showError(err);
+              }
+            });
+          });
+        },
         showCancelButton: true,
         confirmButtonText: "Guardar",
         cancelButtonText: "Cerrar",
@@ -636,24 +682,54 @@
         .map((item) => {
           const isMatch =
             (selectedProdId && item.producto_id === Number(selectedProdId) && (!prefillCliente || item.cliente === prefillCliente));
-          return `<option value="${item.producto_id}" data-cliente="${escapeAttribute(item.cliente)}" data-cliente-id="${item.cliente_id || ""}" data-max="${item.cantidad}" ${isMatch ? "selected" : ""}>${escapeAttribute(item.cliente)} — ${escapeAttribute(item.producto)} (Pendientes: ${item.cantidad})</option>`;
+          const u = item.unidades_por_caja || 12;
+          const c = Math.floor(item.cantidad / u);
+          const b = item.cantidad % u;
+          const desc = b > 0 ? `${c} cajas comp. + ${b} bot.` : `${c} cajas comp.`;
+          return `<option value="${item.producto_id}" data-cliente="${escapeAttribute(item.cliente)}" data-cliente-id="${item.cliente_id || ""}" data-unidades="${u}" data-max="${item.cantidad}" ${isMatch ? "selected" : ""}>${escapeAttribute(item.cliente)} — ${escapeAttribute(item.producto)} (Debe: ${desc} = ${item.cantidad} bot.)</option>`;
         })
         .join("");
 
       const result = await Swal.fire({
         title: "Registrar devolución de envases",
+        width: 660,
         html: `
           <div class="swal-form-grid">
             <label class="full-width">Cliente y producto pendiente
               <select id="swal-dev-item" class="swal2-select">${options}</select>
             </label>
-            <label class="full-width">Cantidad de envases devueltos
-              <input id="swal-dev-cant" class="swal2-input" type="number" min="1" step="1" value="${prefillMax || 1}">
+            <label>Cajas vacías completas
+              <input id="swal-dev-cajas" class="swal2-input" type="number" min="0" step="1" value="0">
+            </label>
+            <label>Canastillas solas
+              <input id="swal-dev-canastillas" class="swal2-input" type="number" min="0" step="1" value="0">
+            </label>
+            <label>Botellas sin canastilla
+              <input id="swal-dev-botellas" class="swal2-input" type="number" min="0" step="1" value="0">
+            </label>
+            <label>Total botellas a descontar
+              <input id="swal-dev-total" class="swal2-input" type="text" readonly value="0 bot.">
             </label>
             <label class="full-width">Observación
-              <input id="swal-dev-obs" class="swal2-input" placeholder="Ej: Cajas completas">
+              <input id="swal-dev-obs" class="swal2-input" placeholder="Ej: Devolución en bodega">
             </label>
           </div>`,
+        didOpen: () => {
+          const selEl = document.getElementById("swal-dev-item");
+          const cajasEl = document.getElementById("swal-dev-cajas");
+          const botEl = document.getElementById("swal-dev-botellas");
+          const totalEl = document.getElementById("swal-dev-total");
+          const sync = () => {
+            const opt = selEl.options[selEl.selectedIndex];
+            const u = Number(opt?.dataset?.unidades || 12);
+            const total = Number(cajasEl.value || 0) * u + Number(botEl.value || 0);
+            totalEl.value = `${total} bot. (Máx: ${opt?.dataset?.max || 0})`;
+          };
+          selEl.addEventListener("change", sync);
+          cajasEl.addEventListener("input", sync);
+          botEl.addEventListener("input", sync);
+          sync();
+        },
         showCancelButton: true,
         confirmButtonText: "Registrar devolución",
         cancelButtonText: "Cancelar",
@@ -663,13 +739,24 @@
           const producto_id = Number(sel.value);
           const cliente = opt.dataset.cliente;
           const cliente_id = opt.dataset.clienteId ? Number(opt.dataset.clienteId) : null;
-          const cantidad_envases = Number(document.getElementById("swal-dev-cant").value);
+          const cajas_completas = Number(document.getElementById("swal-dev-cajas").value || 0);
+          const canastillas_solas = Number(document.getElementById("swal-dev-canastillas").value || 0);
+          const botellas_sueltas = Number(document.getElementById("swal-dev-botellas").value || 0);
           const observacion = document.getElementById("swal-dev-obs").value.trim() || null;
-          if (!Number.isInteger(cantidad_envases) || cantidad_envases <= 0) {
-            Swal.showValidationMessage("Ingresa una cantidad válida.");
+          if (cajas_completas <= 0 && canastillas_solas <= 0 && botellas_sueltas <= 0) {
+            Swal.showValidationMessage("Ingresa al menos 1 caja completa, canastilla o botella.");
             return false;
           }
-          return { producto_id, cliente_id, cliente, cantidad_envases, observacion };
+          return {
+            producto_id,
+            cliente_id,
+            cliente,
+            cantidad_envases: 0,
+            cajas_completas,
+            canastillas_solas,
+            botellas_sueltas,
+            observacion,
+          };
         },
       });
       if (!result.isConfirmed) return;
@@ -1004,6 +1091,130 @@
           btn.dataset.cliente,
           Number(btn.dataset.pendientes)
         );
+      });
+    });
+
+    document.addEventListener("click", async (event) => {
+      const btn = event.target.closest("button[data-envase-bodega]");
+      if (!btn) return;
+      const id = Number(btn.dataset.id);
+      const result = await Swal.fire({
+        title: `Envases en bodega — ${btn.dataset.nombre}`,
+        html: `
+          <div class="swal-form-grid">
+            <label class="full-width">Cajas vacías completas (canastilla + botellas)
+              <input id="eb-completas" class="swal2-input" type="number" min="0" step="1" value="${btn.dataset.completas}">
+            </label>
+            <label>Canastillas solas
+              <input id="eb-canastillas" class="swal2-input" type="number" min="0" step="1" value="${btn.dataset.canastillas}">
+            </label>
+            <label>Botellas sin canastilla
+              <input id="eb-botellas" class="swal2-input" type="number" min="0" step="1" value="${btn.dataset.botellas}">
+            </label>
+          </div>`,
+        showCancelButton: true,
+        confirmButtonText: "Guardar",
+        cancelButtonText: "Cancelar",
+        preConfirm: () => ({
+          cajas_vacias_completas: Number(document.getElementById("eb-completas").value || 0),
+          canastillas_solas: Number(document.getElementById("eb-canastillas").value || 0),
+          botellas_sueltas: Number(document.getElementById("eb-botellas").value || 0),
+        }),
+      });
+      if (!result.isConfirmed) return;
+      try {
+        await requestJson(`/api/productos/${id}/envases-bodega`, {
+          method: "PUT",
+          body: JSON.stringify(result.value),
+        });
+        await Swal.fire("Listo", "Stock de envases actualizado.", "success");
+        window.location.reload();
+      } catch (error) {
+        showError(error);
+      }
+    });
+
+    document.querySelectorAll("button[data-cobrar-envase]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const producto_id = Number(btn.dataset.productoId);
+        const cliente_id = btn.dataset.clienteId ? Number(btn.dataset.clienteId) : null;
+        const cliente = btn.dataset.cliente;
+        const pendientes = Number(btn.dataset.pendientes || 0);
+        const result = await Swal.fire({
+          title: `Cobrar envases — ${cliente}`,
+          width: 620,
+          html: `
+            <div class="swal-form-grid">
+              <p class="full-width text-left mb-1">
+                Producto: <strong>${escapeAttribute(btn.dataset.producto)}</strong> |
+                Pendientes: <strong>${pendientes} bot.</strong><br>
+                <small class="text-muted">Tarifa: Canastilla = <strong>50 Bs</strong> | Botella = <strong>3 Bs</strong></small>
+              </p>
+              <label>Canastillas a cobrar (50 Bs c/u)
+                <input id="ce-canastillas" class="swal2-input" type="number" min="0" step="1" value="0">
+              </label>
+              <label>Botellas a cobrar (3 Bs c/u)
+                <input id="ce-botellas" class="swal2-input" type="number" min="0" max="${pendientes}" step="1" value="0">
+              </label>
+              <label>Total a cobrar (Bs)
+                <input id="ce-total" class="swal2-input" type="text" readonly value="0.00 Bs">
+              </label>
+              <label>Método de pago
+                <select id="ce-metodo" class="swal2-select">
+                  <option value="Efectivo">Efectivo</option>
+                  <option value="QR">QR</option>
+                  <option value="Transferencia">Transferencia</option>
+                </select>
+              </label>
+              <label class="full-width">Observación
+                <input id="ce-obs" class="swal2-input" placeholder="Ej: Pérdida / reposición en efectivo">
+              </label>
+            </div>`,
+          didOpen: () => {
+            const cEl = document.getElementById("ce-canastillas");
+            const bEl = document.getElementById("ce-botellas");
+            const tEl = document.getElementById("ce-total");
+            const sync = () => {
+              const total = (Number(cEl.value || 0) * 50) + (Number(bEl.value || 0) * 3);
+              tEl.value = `${total.toFixed(2)} Bs`;
+            };
+            cEl.addEventListener("input", sync);
+            bEl.addEventListener("input", sync);
+          },
+          showCancelButton: true,
+          confirmButtonText: "Registrar cobro",
+          cancelButtonText: "Cancelar",
+          preConfirm: () => {
+            const cantidad_canastillas = Number(document.getElementById("ce-canastillas").value || 0);
+            const cantidad_botellas = Number(document.getElementById("ce-botellas").value || 0);
+            const metodo_pago = document.getElementById("ce-metodo").value;
+            const observacion = document.getElementById("ce-obs").value.trim() || null;
+            if (cantidad_canastillas <= 0 && cantidad_botellas <= 0) {
+              Swal.showValidationMessage("Ingresa al menos 1 canastilla o 1 botella para cobrar.");
+              return false;
+            }
+            return {
+              producto_id,
+              cliente_id,
+              cliente,
+              cantidad_canastillas,
+              cantidad_botellas,
+              metodo_pago,
+              observacion,
+            };
+          },
+        });
+        if (!result.isConfirmed) return;
+        try {
+          const resp = await requestJson("/api/envases/cobrar", {
+            method: "POST",
+            body: JSON.stringify(result.value),
+          });
+          await Swal.fire("Listo", resp.message || "Cobro registrado.", "success");
+          window.location.reload();
+        } catch (error) {
+          showError(error);
+        }
       });
     });
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Inventario Cervecería{% endblock %}</title>
+  <title>{% block title %}Agencia GLA-IR | Inventario{% endblock %}</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/css/adminlte.min.css">
   <link rel="stylesheet" href="/static/css/estilos.css">
@@ -17,7 +17,7 @@
         <a class="nav-link" data-widget="pushmenu" href="#" role="button" aria-label="Abrir menú"><i class="fas fa-bars"></i></a>
       </li>
       <li class="nav-item d-none d-sm-inline-block">
-        <a href="/" class="nav-link font-weight-bold">Agencia de Cerveza</a>
+        <a href="/" class="nav-link font-weight-bold">Agencia GLA-IR</a>
       </li>
     </ul>
     <ul class="navbar-nav ml-auto align-items-center">
@@ -40,8 +40,8 @@
 
   <aside class="main-sidebar sidebar-dark-primary elevation-4">
     <a href="/" class="brand-link">
-      <i class="fas fa-beer-mug-empty brand-image ml-3 mt-1"></i>
-      <span class="brand-text font-weight-light">Agencia Cerveza</span>
+      <img src="/static/img/logo_gla_ir.png" alt="Agencia GLA-IR" class="brand-image img-circle elevation-3" style="opacity: .95; object-fit: cover;">
+      <span class="brand-text font-weight-bold">Agencia GLA-IR</span>
     </a>
     <div class="sidebar">
       <nav class="mt-2">
@@ -111,7 +111,7 @@
   </div>
 
   <footer class="main-footer text-sm">
-    <strong>Inventario de Agencia de Cerveza</strong>
+    <strong>Agencia GLA-IR</strong> — Sistema de Inventario de Cerveza
     <div class="float-right d-none d-sm-inline-block">FastAPI + AdminLTE + SQLite</div>
   </footer>
 </div>
@@ -119,7 +119,7 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/js/adminlte.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<script src="/static/js/inventario.js"></script>
+<script src="/static/js/inventario.js?v=20261208"></script>
 {% block extra_js %}{% endblock %}
 </body>
 </html>

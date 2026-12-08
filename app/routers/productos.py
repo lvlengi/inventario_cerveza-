@@ -248,7 +248,7 @@ def crear_categoria(
 def eliminar_categoria(
     categoria_id: int,
     db: Session = Depends(get_db),
-    _user: models.Usuario = Depends(require_api_roles("admin")),
+    _user: models.Usuario = Depends(require_api_roles("admin", "almacenero")),
 ):
     cat = db.get(models.Categoria, categoria_id)
     if cat is None:
@@ -285,7 +285,7 @@ def crear_proveedor(
 def eliminar_proveedor(
     proveedor_id: int,
     db: Session = Depends(get_db),
-    _user: models.Usuario = Depends(require_api_roles("admin")),
+    _user: models.Usuario = Depends(require_api_roles("admin", "almacenero")),
 ):
     prov = db.get(models.Proveedor, proveedor_id)
     if prov is None:

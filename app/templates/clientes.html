@@ -81,7 +81,10 @@
           </td>
           <td>
             {% if c.deuda_envases > 0 %}
-              <span class="badge badge-warning">{{ c.deuda_envases }} envases</span>
+              {% set cajas_c = c.deuda_envases // 12 %}
+              {% set bot_c = c.deuda_envases % 12 %}
+              <span class="badge badge-warning">{{ cajas_c }} cajas comp.{% if bot_c > 0 %} + {{ bot_c }} bot.{% endif %}</span>
+              <small class="text-muted">({{ c.deuda_envases }} total)</small>
             {% else %}
               <span class="badge badge-success">0</span>
             {% endif %}

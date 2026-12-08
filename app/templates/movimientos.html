@@ -80,7 +80,15 @@
                 <small>({{ m.cajas_pendientes }} pend.)</small>
               {% endif %}
             {% elif m.envases_entregados %}
-              {{ m.envases_entregados }} / {{ m.envases_devuelto }} / {{ m.envases_pendientes }}
+              {% set u = m.producto.unidades_por_caja or 12 %}
+              <span class="badge {% if m.estado_cajas == 'CANCELADO' %}badge-success{% elif m.estado_cajas == 'A_CUENTA' %}badge-info{% else %}badge-warning{% endif %}">
+                {{ m.estado_cajas }}
+              </span>
+              <br><small>
+                E: {{ m.envases_entregados // u }}c{% if m.envases_entregados % u %}+{{ m.envases_entregados % u }}b{% endif %} |
+                D: {{ m.envases_devuelto // u }}c{% if m.envases_devuelto % u %}+{{ m.envases_devuelto % u }}b{% endif %} |
+                P: {{ m.envases_pendientes // u }}c{% if m.envases_pendientes % u %}+{{ m.envases_pendientes % u }}b{% endif %}
+              </small>
             {% else %}—{% endif %}
           </td>
           <td>{{ m.usuario.username if m.usuario else "—" }}</td>

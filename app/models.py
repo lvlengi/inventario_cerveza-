@@ -77,6 +77,7 @@ class Producto(Base):
     stock_minimo = Column(Integer, nullable=False, default=10)
     envases_retornables = Column(Integer, nullable=False, default=0)
     canastillas_vacias = Column(Integer, nullable=False, default=0)
+    canastillas_solas = Column(Integer, nullable=False, default=0)
     botellas_sueltas = Column(Integer, nullable=False, default=0)
     unidades_por_caja = Column(Integer, nullable=False, default=12)
     categoria_id = Column(Integer, ForeignKey("categorias.id", ondelete="SET NULL"), nullable=True, index=True)

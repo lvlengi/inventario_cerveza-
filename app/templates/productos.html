@@ -25,8 +25,8 @@
         <tr>
           <th>Código</th><th>Producto</th><th>Presentación</th>
           <th>Precio Compra</th><th>Precio Venta</th>
-          <th>Cajas completas</th><th>Canastillas vacías</th>
-          <th>Botellas sueltas</th>
+          <th>Cajas con líquido</th><th>Cajas vacías completas</th>
+          <th>Canastillas solas</th><th>Botellas sin canastilla</th>
           {% if rol in ('admin', 'almacenero') %}<th>Ingreso</th>{% endif %}
         </tr>
       </thead>
@@ -54,8 +54,9 @@
             {% endif %}
             <small class="text-muted">(x{{ producto.unidades_por_caja }} bot.)</small>
           </td>
-          <td><span class="badge badge-info">{{ producto.canastillas_vacias }} canastillas</span></td>
-          <td><span class="badge badge-secondary">{{ producto.botellas_sueltas }} sueltas</span></td>
+          <td><span class="badge badge-info">{{ producto.canastillas_vacias }} cajas</span></td>
+          <td><span class="badge badge-primary">{{ producto.canastillas_solas }} canastillas</span></td>
+          <td><span class="badge badge-secondary">{{ producto.botellas_sueltas }} botellas</span></td>
           {% if rol in ('admin', 'almacenero') %}
           <td class="acciones-producto">
             <button class="btn btn-success btn-xs" data-action="ingreso" data-id="{{ producto.id }}" type="button" title="Registrar factura / ingreso">
